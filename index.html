@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HoopTracker">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>🏀 HoopTracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+:root{
+  --orange:#FF6B1A;
+  --dark:#080a0f;
+  --card:#111318;
+  --green:#22c55e;
+  --red:#ef4444;
+  --border:#1e2130;
+  --text:#e2e8f0;
+  --muted:#4a5568;
+}
+
+html,body{
+  height:100%;
+  background:var(--dark);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+  overscroll-behavior:none;
+}
+
+body{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  min-height:100vh;
+  padding:20px 16px 40px;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255,107,26,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 100%, rgba(34,197,94,0.05) 0%, transparent 60%),
+    var(--dark);
+}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:20px;}
+.header .ball{font-size:44px;display:block;margin-bottom:4px;filter:drop-shadow(0 0 16px rgba(255,107,26,0.5));}
+.header h1{
+  font-family:'Bebas Neue',Impact,sans-serif;
+  font-size:40px;letter-spacing:0.08em;
+  color:var(--orange);
+  text-shadow:0 0 30px rgba(255,107,26,0.35);
+  line-height:1;
+}
+.header p{font-size:11px;color:var(--muted);letter-spacing:0.15em;margin-top:4px;}
+
+/* META */
+.meta-card{
+  width:100%;max-width:430px;
+  background:var(--card);border-radius:16px;
+  border:1px solid var(--border);
+  padding:14px 18px;margin-bottom:14px;
+  display:flex;align-items:center;gap:12px;
+}
+.meta-card label{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0.08em;}
+.meta-card input{
+  width:68px;background:var(--dark);
+  border:2px solid var(--orange);border-radius:8px;
+  color:white;font-size:22px;padding:4px 8px;
+  font-family:'Bebas Neue',Impact,sans-serif;
+  text-align:center;outline:none;
+}
+.meta-card input:focus{border-color:#ff9a5c;}
+.btn-ok{
+  background:var(--orange);border:none;border-radius:8px;
+  color:white;padding:6px 16px;font-size:15px;cursor:pointer;
+  font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:0.05em;
+  transition:all 0.15s;
+}
+.btn-ok:active{transform:scale(0.94);}
+
+/* VOICE STATUS */
+.voice-card{
+  width:100%;max-width:430px;
+  background:var(--card);border-radius:20px;
+  border:2px solid var(--border);
+  padding:24px 20px;margin-bottom:14px;
+  text-align:center;position:relative;overflow:hidden;
+  transition:border-color 0.3s;
+}
+.voice-card.listening{border-color:var(--orange);}
+.voice-card.heard-enceste{border-color:var(--green);}
+.voice-card.heard-fallo{border-color:var(--red);}
+
+.mic-btn{
+  width:90px;height:90px;border-radius:50%;
+  background:linear-gradient(135deg,var(--orange),#c44a00);
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:38px;margin:0 auto 16px;
+  box-shadow:0 0 0 0 rgba(255,107,26,0.4);
+  transition:all 0.2s;
+  position:relative;z-index:1;
+}
+.mic-btn.active{
+  animation:micPulse 1.5s infinite;
+  background:linear-gradient(135deg,#ff3a3a,#c40000);
+  box-shadow:0 0 0 0 rgba(239,68,68,0.4);
+}
+.mic-btn:active{transform:scale(0.92);}
+
+@keyframes micPulse{
+  0%{box-shadow:0 0 0 0 rgba(239,68,68,0.5);}
+  70%{box-shadow:0 0 0 22px rgba(239,68,68,0);}
+  100%{box-shadow:0 0 0 0 rgba(239,68,68,0);}
+}
+
+.ripple{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:90px;height:90px;border-radius:50%;
+  background:rgba(255,107,26,0.15);
+  animation:rippleOut 1.5s infinite;
+  display:none;
+}
+.ripple.r2{animation-delay:0.5s;}
+.ripple.r3{animation-delay:1s;}
+.listening .ripple{display:block;}
+
+@keyframes rippleOut{
+  0%{width:90px;height:90px;opacity:0.6;}
+  100%{width:200px;height:200px;opacity:0;}
+}
+
+.voice-status{font-size:17px;color:var(--text);margin-bottom:6px;font-weight:600;min-height:26px;}
+.voice-hint{font-size:12px;color:var(--muted);}
+
+.commands{
+  display:flex;gap:8px;justify-content:center;margin-top:14px;
+}
+.cmd-badge{
+  background:var(--dark);border:1px solid var(--border);
+  border-radius:99px;padding:5px 14px;
+  font-size:13px;font-weight:600;letter-spacing:0.05em;
+}
+.cmd-badge.enceste{border-color:rgba(34,197,94,0.4);color:var(--green);}
+.cmd-badge.fallo{border-color:rgba(239,68,68,0.4);color:var(--red);}
+
+/* STATS */
+.stats-row{
+  display:flex;gap:10px;
+  width:100%;max-width:430px;margin-bottom:14px;
+}
+.stat-box{
+  flex:1;border-radius:16px;padding:16px 10px;text-align:center;
+  transition:transform 0.15s;
+}
+.stat-box.bump{animation:bump 0.35s ease;}
+@keyframes bump{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+.stat-box.encestes{
+  background:rgba(34,197,94,0.07);
+  border:2px solid rgba(34,197,94,0.2);
+}
+.stat-box.fallados{
+  background:rgba(239,68,68,0.07);
+  border:2px solid rgba(239,68,68,0.2);
+}
+.stat-label{font-size:10px;font-weight:700;letter-spacing:0.1em;margin-bottom:4px;}
+.stat-box.encestes .stat-label{color:var(--green);}
+.stat-box.fallados .stat-label{color:var(--red);}
+.stat-num{font-size:52px;font-family:'Bebas Neue',Impact,sans-serif;line-height:1;}
+.stat-box.encestes .stat-num{color:var(--green);}
+.stat-box.fallados .stat-num{color:var(--red);}
+
+/* CIRCULO */
+.center-card{
+  flex:1.3;background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:14px 10px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.circle-wrap{position:relative;width:100px;height:100px;}
+.circle-wrap svg{transform:rotate(-90deg);}
+.circle-inner{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);text-align:center;
+}
+.pct-big{font-size:24px;font-family:'Bebas Neue',Impact,sans-serif;line-height:1;}
+.pct-lbl{font-size:9px;color:var(--muted);}
+.prog-lbl{font-size:12px;color:var(--orange);margin-top:6px;font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:0.05em;}
+
+/* PROGRESS */
+.progress-wrap{width:100%;max-width:430px;margin-bottom:14px;}
+.bar-bg{background:var(--border);border-radius:99px;height:9px;overflow:hidden;}
+.bar-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--orange),var(--green));
+  transition:width 0.45s ease;
+}
+.bar-labels{
+  display:flex;justify-content:space-between;
+  margin-top:5px;font-size:11px;color:var(--muted);
+}
+
+/* TERMINADO */
+.done-card{
+  width:100%;max-width:430px;border-radius:16px;
+  padding:18px;text-align:center;margin-bottom:14px;
+  display:none;animation:slideIn 0.4s ease;
+}
+.done-title{font-size:28px;font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:0.05em;}
+.done-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+@keyframes slideIn{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ULTIMO */
+.last-card{
+  width:100%;max-width:430px;background:var(--card);
+  border:1px solid var(--border);border-radius:12px;
+  padding:10px 16px;margin-bottom:14px;
+  display:none;animation:slideIn 0.3s ease;
+}
+.last-top{font-size:10px;color:var(--muted);letter-spacing:0.1em;margin-bottom:4px;}
+.last-body{display:flex;align-items:center;gap:8px;font-size:14px;}
+.last-text{color:var(--text);}
+.last-num{margin-left:auto;color:var(--orange);font-family:'Bebas Neue',Impact,sans-serif;font-size:16px;}
+
+/* BOTONES */
+.action-row{display:flex;gap:10px;width:100%;max-width:430px;margin-bottom:20px;}
+.btn-reset{
+  flex:1;background:transparent;border:2px solid var(--orange);
+  border-radius:12px;color:var(--orange);font-size:17px;
+  padding:11px;cursor:pointer;
+  font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:0.06em;
+  transition:all 0.15s;
+}
+.btn-reset:active{background:rgba(255,107,26,0.1);}
+
+/* HISTORIAL */
+.historial-card{width:100%;max-width:430px;display:none;}
+.hist-title{font-size:16px;color:var(--muted);margin-bottom:10px;font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:0.06em;}
+.hist-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.hist-item{
+  width:34px;height:34px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+
+/* FLASH */
+#flash{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;
+  opacity:0;transition:opacity 0.1s;
+}
+</style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <span class="ball">🏀</span>
+  <h1>HOOPTRACKER</h1>
+  <p>CONTROL POR VOZ CON AUDÍFONOS</p>
+</div>
+
+<!-- META -->
+<div class="meta-card">
+  <span style="font-size:20px;">🎯</span>
+  <label>META:</label>
+  <input type="number" id="inputMeta" value="20" min="1">
+  <span style="font-size:12px;color:var(--muted);">tiros</span>
+  <button class="btn-ok" onclick="aplicarMeta()">OK</button>
+</div>
+
+<!-- VOZ -->
+<div class="voice-card" id="voiceCard">
+  <div class="ripple r1"></div>
+  <div class="ripple r2"></div>
+  <div class="ripple r3"></div>
+  <button class="mic-btn" id="micBtn" onclick="toggleMic()">🎙️</button>
+  <div class="voice-status" id="voiceStatus">Presiona el micrófono</div>
+  <div class="voice-hint" id="voiceHint">Conecta tus audífonos y empieza a tirar</div>
+  <div class="commands" style="margin-top:14px;">
+    <div class="cmd-badge enceste">✅ "entró"</div>
+    <div class="cmd-badge enceste">"adentro"</div>
+    <div class="cmd-badge fallo">❌ "falló"</div>
+    <div class="cmd-badge fallo">"afuera"</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-box encestes" id="boxEncestes">
+    <div class="stat-label">ENCESTADOS ✅</div>
+    <div class="stat-num" id="numEncestes">0</div>
+  </div>
+  <div class="center-card">
+    <div class="circle-wrap">
+      <svg width="100" height="100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="7"/>
+        <circle id="arc" cx="50" cy="50" r="42" fill="none"
+          stroke="var(--orange)" stroke-width="7"
+          stroke-dasharray="263.9" stroke-dashoffset="263.9"
+          stroke-linecap="round"
+          style="transition:stroke-dashoffset 0.45s,stroke 0.4s;"/>
+      </svg>
+      <div class="circle-inner">
+        <div class="pct-big" id="pctNum">0%</div>
+        <div class="pct-lbl">efectiv.</div>
+      </div>
+    </div>
+    <div class="prog-lbl" id="progLbl">0 / 20</div>
+  </div>
+  <div class="stat-box fallados" id="boxFallados">
+    <div class="stat-label">FALLADOS ❌</div>
+    <div class="stat-num" id="numFallados">0</div>
+  </div>
+</div>
+
+<!-- PROGRESO -->
+<div class="progress-wrap">
+  <div class="bar-bg"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+  <div class="bar-labels">
+    <span>0</span>
+    <span id="restLbl">20 restantes</span>
+    <span id="metaLbl">20</span>
+  </div>
+</div>
+
+<!-- TERMINADO -->
+<div class="done-card" id="doneCard">
+  <div class="done-title" id="doneTitle">¡LISTO!</div>
+  <div class="done-sub" id="doneSub"></div>
+</div>
+
+<!-- ULTIMO ANOTADO -->
+<div class="last-card" id="lastCard">
+  <div class="last-top">ÚLTIMO REGISTRADO</div>
+  <div class="last-body">
+    <span id="lastEmoji">👀</span>
+    <span class="last-text" id="lastText"></span>
+    <span class="last-num" id="lastNum"></span>
+  </div>
+</div>
+
+<!-- ACCIONES -->
+<div class="action-row">
+  <button class="btn-reset" onclick="reiniciar()">🔄 REINICIAR SESIÓN</button>
+</div>
+
+<!-- HISTORIAL -->
+<div class="historial-card card" id="histCard" style="background:var(--card);border-radius:16px;border:1px solid var(--border);padding:14px;">
+  <div class="hist-title">HISTORIAL</div>
+  <div class="hist-grid" id="histGrid"></div>
+</div>
+
+<script>
+// ── ESTADO ──────────────────────────────────────────
+let encestados = 0, fallados = 0, meta = 20;
+let recognition = null, listening = false;
+let historial = [];
+
+// ── SÍNTESIS DE VOZ ─────────────────────────────────
+function hablar(texto) {
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-MX';
+  u.rate = 1.05;
+  u.pitch = 1.1;
+  u.volume = 1;
+  window.speechSynthesis.speak(u);
+}
+
+// ── RECONOCIMIENTO DE VOZ ───────────────────────────
+function initRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setStatus('❌ Tu navegador no soporta voz. Usa Chrome.', '');
+    return null;
+  }
+  const r = new SR();
+  r.lang = 'es-MX';
+  r.continuous = true;
+  r.interimResults = true;
+
+  r.onresult = (e) => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript.toLowerCase().trim();
+      if (e.results[i].isFinal || t.length > 2) procesarVoz(t);
+    }
+  };
+
+  r.onerror = (e) => {
+    if (e.error === 'no-speech') return;
+    setStatus('⚠️ Error de micrófono', 'Intenta de nuevo');
+    setListening(false);
+  };
+
+  r.onend = () => {
+    if (listening) r.start(); // reinicia automático
+  };
+
+  return r;
+}
+
+const ENCESTE_WORDS = ['entró','entro','entró','adentro','anotó','anoto','canasta','dentro','sí','si','metí','meti','la metí','la meti','buena','buenas'];
+const FALLO_WORDS = ['falló','fallo','afuera','fallé','falle','no entró','no entro','mal','fallida','fuera','no','erré','erre'];
+
+function procesarVoz(texto) {
+  const total = encestados + fallados;
+  if (total >= meta) return;
+
+  const esEnceste = ENCESTE_WORDS.some(w => texto.includes(w));
+  const esFallo = FALLO_WORDS.some(w => texto.includes(w));
+
+  if (!esEnceste && !esFallo) return;
+
+  const tipo = esEnceste ? 'enceste' : 'fallo';
+  registrar(tipo);
+}
+
+function registrar(tipo) {
+  const total = encestados + fallados;
+  if (total >= meta) return;
+
+  if (tipo === 'enceste') {
+    encestados++;
+    bump('boxEncestes');
+    flash('green');
+    const restantes = meta - (encestados + fallados);
+    if (restantes <= 0) {
+      hablar(`¡Enceste! ¡Terminaste! ${encestados} de ${meta} tiros metidos.`);
+    } else {
+      hablar(`¡Anotado! Llevas ${encestados} de ${meta}.`);
+    }
+    showLast('enceste');
+  } else {
+    fallados++;
+    bump('boxFallados');
+    flash('red');
+    const restantes = meta - (encestados + fallados);
+    if (restantes <= 0) {
+      hablar(`Fallado. ¡Terminaste! ${encestados} de ${meta} metidos.`);
+    } else {
+      hablar(`Anotado. Llevas ${encestados} de ${encestados + fallados}.`);
+    }
+    showLast('fallo');
+  }
+
+  historial.unshift({ tipo, num: historial.length + 1 });
+  updateUI();
+  renderHist();
+
+  if (encestados + fallados >= meta) terminar();
+}
+
+function showLast(tipo) {
+  const card = document.getElementById('lastCard');
+  card.style.display = 'block';
+  document.getElementById('lastEmoji').textContent = tipo === 'enceste' ? '✅' : '❌';
+  document.getElementById('lastText').textContent = tipo === 'enceste' ? '¡Enceste registrado!' : 'Fallo registrado';
+  document.getElementById('lastNum').textContent = `${encestados + fallados} / ${meta}`;
+}
+
+// ── UI ───────────────────────────────────────────────
+function updateUI() {
+  const total = encestados + fallados;
+  const pct = total > 0 ? Math.round((encestados / total) * 100) : 0;
+  const restantes = Math.max(0, meta - total);
+  const progPct = Math.min(100, (total / meta) * 100);
+  const C = 263.9;
+
+  document.getElementById('numEncestes').textContent = encestados;
+  document.getElementById('numFallados').textContent = fallados;
+  document.getElementById('pctNum').textContent = pct + '%';
+  document.getElementById('progLbl').textContent = `${total} / ${meta}`;
+  document.getElementById('barFill').style.width = progPct + '%';
+  document.getElementById('restLbl').textContent = restantes === 0 ? '¡Meta alcanzada!' : `${restantes} restantes`;
+  document.getElementById('metaLbl').textContent = meta;
+
+  const arc = document.getElementById('arc');
+  arc.setAttribute('stroke-dashoffset', C - (pct / 100) * C);
+  arc.setAttribute('stroke', pct >= 70 ? '#22c55e' : pct >= 40 ? '#FF6B1A' : '#ef4444');
+}
+
+function setStatus(msg, hint) {
+  document.getElementById('voiceStatus').textContent = msg;
+  if (hint !== undefined) document.getElementById('voiceHint').textContent = hint;
+}
+
+function setListening(val) {
+  listening = val;
+  const card = document.getElementById('voiceCard');
+  const btn = document.getElementById('micBtn');
+  if (val) {
+    card.classList.add('listening');
+    btn.classList.add('active');
+    btn.textContent = '🔴';
+    setStatus('🎙️ Escuchando...', 'Di "entró" o "falló" después de cada tiro');
+  } else {
+    card.classList.remove('listening');
+    btn.classList.remove('active');
+    btn.textContent = '🎙️';
+    setStatus('Micrófono pausado', 'Presiona para reactivar');
+  }
+}
+
+function toggleMic() {
+  if (!recognition) recognition = initRecognition();
+  if (!recognition) return;
+
+  if (listening) {
+    listening = false;
+    recognition.stop();
+    setListening(false);
+  } else {
+    listening = true;
+    recognition.start();
+    setListening(true);
+    hablar('Listo. ¡A tirar!');
+  }
+}
+
+function flash(color) {
+  const el = document.getElementById('flash');
+  el.style.background = color === 'green' ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.22)';
+  el.style.opacity = '1';
+  setTimeout(() => el.style.opacity = '0', 600);
+}
+
+function bump(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+function terminar() {
+  const pct = Math.round((encestados / meta) * 100);
+  const card = document.getElementById('doneCard');
+  card.style.display = 'block';
+  const titulo = pct >= 70 ? '🔥 ¡SESIÓN INCREÍBLE!' : pct >= 50 ? '💪 ¡BUEN TRABAJO!' : '😤 ¡SIGUE PRACTICANDO!';
+  card.style.background = pct >= 50 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)';
+  card.style.border = `2px solid ${pct >= 50 ? '#22c55e' : '#ef4444'}`;
+  document.getElementById('doneTitle').style.color = pct >= 70 ? '#22c55e' : pct >= 50 ? '#FF6B1A' : '#ef4444';
+  document.getElementById('doneTitle').textContent = titulo;
+  document.getElementById('doneSub').textContent = `${encestados} de ${meta} tiros encestados — ${pct}% efectividad`;
+  if (listening) { listening = false; recognition?.stop(); setListening(false); }
+}
+
+function renderHist() {
+  const grid = document.getElementById('histGrid');
+  const card = document.getElementById('histCard');
+  if (!historial.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  grid.innerHTML = historial.map(h => `
+    <div class="hist-item" title="Tiro #${h.num}" style="
+      background:${h.tipo==='enceste'?'rgba(34,197,94,0.15)':'rgba(239,68,68,0.15)'};
+      border:1.5px solid ${h.tipo==='enceste'?'#22c55e':'#ef4444'};">
+      ${h.tipo==='enceste'?'✅':'❌'}
+    </div>`).join('');
+}
+
+function reiniciar() {
+  encestados = 0; fallados = 0; historial = [];
+  document.getElementById('doneCard').style.display = 'none';
+  document.getElementById('lastCard').style.display = 'none';
+  document.getElementById('histCard').style.display = 'none';
+  document.getElementById('histGrid').innerHTML = '';
+  updateUI();
+  if (listening) setStatus('🎙️ Escuchando...', 'Di "entró" o "falló" después de cada tiro');
+  else setStatus('Presiona el micrófono', 'Conecta tus audífonos y empieza a tirar');
+}
+
+function aplicarMeta() {
+  const val = parseInt(document.getElementById('inputMeta').value);
+  if (!isNaN(val) && val > 0) { meta = val; reiniciar(); }
+}
+
+// ── SERVICE WORKER ───────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+updateUI();
+</script>
+</body>
+</html>
